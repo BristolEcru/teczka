@@ -666,7 +666,8 @@ function zmienLekcje(kid, l, w) {
 /* ---------- 5. Widoki ---------- */
 const ui = {
   widok: 'klasa', klasa: null, lekcja: null, srodek: dzis(), edyt: null, zeszyt: 'lekcja',
-  zakres: 'lekcja', tablica: false, szukaj: '', filtr: '', przewinKal: true, przewinOs: true
+  zakres: 'lekcja', tablica: false, szukaj: '', filtr: '', przewinKal: true, przewinOs: true,
+  kalendarz: localStorage.getItem('teczka-nauczyciela.kalendarz') === '1'
 };
 const TYPY = {
   podrecznik: { n: 'Podręcznik', c: '#1f4eb0', pusto: 'Dodaj skan strony, PDF albo link do e-booka.' },
@@ -690,8 +691,9 @@ function rysuj() {
   const ks = klasy();
   if (ui.widok === 'klasa' && !rek('klasy', 'lista', ui.klasa)) { ui.klasa = ks[0]?.id || null; ui.lekcja = null; if (!ui.klasa) ui.widok = 'baza'; }
   document.body.classList.toggle('tablica', ui.tablica);
-  $('#cialo').classList.toggle('baza', ui.widok === 'baza');
-  $('#kal').hidden = ui.widok === 'baza'; $('#kal').style.display = ui.widok === 'baza' ? 'none' : '';
+  $('#cialo').classList.toggle('baza', ui.widok === 'baza' || !ui.kalendarz);
+  const bezKal = ui.widok === 'baza' || !ui.kalendarz;
+  $('#kal').hidden = bezKal; $('#kal').style.display = bezKal ? 'none' : '';
   rysujPasek(); rysujTeczki(ks);
   if (ui.widok === 'baza') rysujBaze(); else { rysujKal(); rysujKlase(); }
 }
@@ -715,6 +717,7 @@ function rysujPasek() {
       ${wyd.map(x => { const u = bezpiecznyUrl(x.url); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : ''; }).join('')}
       <button data-a="ustawienia" data-id="linki">Edytuj linki</button></div></details>
     <span class="odstep"></span>
+    ${ui.widok !== 'baza' && !ui.tablica ? `<button class="b" data-a="pokaz-kal" data-k="pokaz-kal" aria-expanded="${ui.kalendarz}" aria-controls="kal">${ui.kalendarz ? 'Zwiń kalendarz' : 'Rozwiń kalendarz'}</button>` : ''}
     <button class="b" data-a="tablica" data-k="tablica" aria-pressed="${ui.tablica}" title="Ukrywa kalendarz, notatki i kartkówki przed uczniami">${ik('tryb')}Tryb tablicy</button>
     <button class="b" data-a="eksport">Eksportuj JSON</button>
     <button class="b" data-a="import">Importuj JSON</button>
@@ -1424,6 +1427,7 @@ const A = {
   klasa: d => { if (ui.klasa !== d.id || ui.widok !== 'klasa') Object.assign(ui, { widok: 'klasa', klasa: d.id, lekcja: null, edyt: null, srodek: dzis(), przewinKal: true, przewinOs: true, zeszyt: 'lekcja' }); localStorage.setItem(APKA + '.klasa', d.id); rysuj(); $('#glowny').scrollTop = 0; },
   baza: () => { ui.widok = 'baza'; rysuj(); $('#glowny').scrollTop = 0; },
   tablica: () => { ui.tablica = !ui.tablica; ui.przewinOs = ui.przewinKal = true; rysuj(); if (ui.tablica) tost('Kalendarz, notatki i kartkówki są ukryte'); },
+  'pokaz-kal': () => { ui.kalendarz = !ui.kalendarz; ui.edyt = null; ui.przewinKal = true; localStorage.setItem(APKA + '.kalendarz', ui.kalendarz ? '1' : ''); rysuj(); },
   kal: d => { const n = +d.n; ui.edyt = null; ui.srodek = n ? plusDni(ui.srodek, n * OKNO_DNI) : dzis(); ui.przewinKal = true; rysujKal(); },
   dzien: d => { ui.edyt = ui.edyt === d.d ? null : d.d; ui.fokusNot = true; rysujKal(); },
   'zamknij-dzien': () => { ui.edyt = null; rysujKal(); },
