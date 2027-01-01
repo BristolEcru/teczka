@@ -408,6 +408,13 @@ body.tablica .qrm{width:120px}body.tablica .qrm svg{width:104px;height:104px}
 #teczki [data-a="zast"]{border-left-color:#f2c029}
 #teczki [data-a="baza"]{border-left-color:#4a1d63}
 .str{display:flex;gap:.4rem;align-items:center;color:inherit}.str input{width:5rem;border:0;border-radius:8px;padding:.25rem .5rem;background:#f8f3e8;color:#172646}.str .b{padding:.2em .7em}
+/* trzy kafelki w rzędzie, wysokość jak notatka */
+@media (min-width:1150px){
+.stol{align-items:stretch}
+.stol>:not(.zeszyt){display:flex;flex-direction:column}
+.kafle{flex:1;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;align-content:stretch}
+.str{flex-wrap:wrap}.str input{width:4rem}
+}
 </style>
 </head>
 <body>
@@ -808,13 +815,13 @@ const ui = {
 const TYPY = {
   podrecznik: { n: 'Podręcznik', c: '#551a43', pusto: '' },
   workbook: { n: 'Workbook', c: '#e3a21a', pusto: '' },
+  photocopiable: { n: 'Photocopiable', c: '#cdc3b1', pusto: '' },
   html: { n: 'Interaktywne', c: '#2e7d46', pusto: '' },
   kartkowka: { n: 'Kartkówki', c: '#132a63', pusto: '' },
-  photocopiable: { n: 'Photocopiable', c: '#cdc3b1', pusto: '' },
   test: { n: 'Test online', c: '#0b7a80', pusto: 'Wklej link, a kod QR zrobi się sam.' }
 };
 const STATUSY = { plan: 'Zaplanowana', zrobiona: 'Zrealizowana', niedokonczona: 'Do dokończenia', odwolana: 'Odwołana' };
-const RODZAJE = { podrecznik: ['Podręcznik', '#1f4eb0'], workbook: ['Workbook', '#2a74b0'], nauczyciel: ['Książka nauczyciela', '#173a86'], inne: ['Inne', '#5566a8'] };
+const RODZAJE = { photocopiable: ['Photocopiable', '#6b5f4c'], podrecznik: ['Podręcznik', '#1f4eb0'], workbook: ['Workbook', '#2a74b0'], nauczyciel: ['Książka nauczyciela', '#173a86'], inne: ['Inne', '#5566a8'] };
 
 /* Podmienia HTML, zachowując fokus i przewinięcie. */
 function wstaw(el, html) {
@@ -1067,7 +1074,7 @@ function materialy(kid, l) {
   const tylko = ui.zakres === 'lekcja' && l;
   const mam = wsz.filter(m => !tylko || !m.lekcje?.length || m.lekcje.includes(l.key));
   const ukryte = wsz.length - mam.length;
-  const ks = lista('ksiazki', 'lista').filter(b => b.klasy?.includes(kid) && (b.rodzaj === 'podrecznik' || b.rodzaj === 'workbook') && (b.files?.length || b.url));
+  const ks = lista('ksiazki', 'lista').filter(b => b.klasy?.includes(kid) && ['podrecznik', 'workbook', 'photocopiable'].includes(b.rodzaj) && (b.files?.length || b.url));
   return `<section aria-label="Materiały"><div class="mat-gora"><h2>Materiały</h2>${l ? `<div class="przelacz" role="group" aria-label="Zakres materiałów"><button data-a="zakres" data-v="lekcja" data-k="zk-l" aria-pressed="${!!tylko}">Na tę lekcję</button><button data-a="zakres" data-v="wszystko" data-k="zk-w" aria-pressed="${!tylko}">Wszystkie${tylko && ukryte && !ui.tablica ? ` (+${ukryte})` : ''}</button></div>` : ''}</div>
   <div class="kafle">${Object.entries(TYPY).filter(([t]) => !(ui.tablica && t === 'kartkowka')).map(([t, T]) => {
     const poz = mam.filter(m => m.typ === t), kb = ks.filter(b => b.rodzaj === t);
