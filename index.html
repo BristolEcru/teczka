@@ -415,6 +415,30 @@ body.tablica .qrm{width:120px}body.tablica .qrm svg{width:104px;height:104px}
 .kafle{flex:1;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;align-content:stretch}
 .str{flex-wrap:wrap}.str input{width:4rem}
 }
+/* niski ekran (np. MacBook Air): wszystko na jednej stronie */
+@media (min-width:900px) and (max-height:900px){
+#glowny:not(.dzungla){padding:.5rem 1rem .6rem}
+.naglowek{margin-bottom:.25rem}.naglowek h1{font-size:1.7rem;border-bottom-width:4px;padding-bottom:0}
+.naglowek p{font-size:.92rem}.naglowek .b{min-height:0;padding:.25em .6em}
+.os{margin-bottom:0}.os .tor{padding:0 0 .25rem}
+.lek{padding-top:1rem}.lek .kart{padding:.15rem .5rem .25rem}.lek .kart .godz{font-size:.95rem;line-height:1.2}
+.stol{margin-top:.2rem;gap:.8rem}
+.mat-gora{margin-bottom:.35rem}.mat-gora h2{font-size:1.05rem}.mat-gora button{min-height:0;padding:.25em .7em}
+.kafle{flex:none;grid-auto-rows:auto;gap:.45rem}
+.kaf{padding:.3rem .5rem .35rem;gap:.2rem}.kaf h3{font-size:.95rem}.kaf header button{width:26px;height:26px}
+.kaf-not{margin-top:0;padding:.12rem .5rem;font-size:.88rem;min-height:0}
+.kaf .pusto{font-size:.76rem;line-height:1.2;margin:0;padding:0}
+.zeszyt .gora{padding-top:.3rem;padding-bottom:.3rem}.zeszyt .gora h2{font-size:.98rem}
+.stol .zeszyt{display:flex;flex-direction:column}
+.stol .zeszyt .pap{flex:1;min-height:176px;position:relative}
+.stol .zeszyt .pap textarea{position:absolute;inset:0;height:100%;min-height:0;resize:none}
+.zeszyt.stala{margin-top:.5rem}.stala .pap textarea{min-height:0;height:132px}
+#teczki{gap:3px;padding:.35rem 0 .35rem .45rem}
+.zak{min-height:0;padding:.12rem .4rem .16rem .5rem;flex:none}
+.zak b{font-size:.95rem;display:inline;margin-right:.35rem}.zak span{font-size:.72rem;display:inline-block}
+.zak.ks{margin-top:0;padding-top:.3rem;padding-bottom:.3rem}.zak.ks b{font-size:.82rem;margin:0}
+.zak-dol{padding-top:.2rem}.zak-dol .b{min-height:0;padding:.2em .5em;font-size:.82rem}
+}
 </style>
 </head>
 <body>
