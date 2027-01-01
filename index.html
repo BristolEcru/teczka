@@ -357,6 +357,39 @@ body.tablica .qrm{width:120px}body.tablica .qrm svg{width:104px;height:104px}
 .kaf[data-typ=photocopiable],.kaf[data-typ=photocopiable]>header h3,.kaf[data-typ=photocopiable] .pusto{color:#172646}
 .kaf[data-typ=workbook],.kaf[data-typ=workbook]>header h3,.kaf[data-typ=workbook] .pusto{color:#172646}
 .kaf[data-typ=workbook] header button,.kaf[data-typ=kartkowka] header button,.kaf[data-typ=photocopiable] header button{background:#f8f3e8;border-color:#f8f3e8}
+/* jedna linia nagłówka */
+@media (min-width:900px){
+#pasek{flex-wrap:nowrap;gap:.3rem;padding:.4rem .5rem}
+#pasek .b{font-size:.8rem;padding:.35em .55em;white-space:nowrap;min-height:0;flex:none}
+#pasek .b svg{width:14px;height:14px}
+#pasek .tyt{font-size:.95rem;margin-right:.2rem}
+#stan{font-size:.74rem;max-width:150px;min-width:0;flex:0 1 auto}
+}
+/* kompaktowy plan */
+#glowny.dzungla{padding:1rem 1.2rem}
+.plan-h{font-size:1.5rem;margin:0}
+.plan-op{margin:0 0 .4rem;font-size:.85rem}
+.plan-t th{padding:.3rem;font-size:.9rem}
+.plan-t td{padding:2px;white-space:nowrap}
+.plan-t td.g{font-size:.78rem}
+.plan-t textarea{display:inline-block;vertical-align:middle;width:calc(100% - 36px);height:28px;line-height:20px;font-size:.78rem;padding:4px 2px;overflow:hidden}
+.plan-t input{vertical-align:middle;width:34px;height:24px;font-size:.75rem;padding:0;margin-left:2px}
+.dzungla p .b{font-size:.82rem;padding:.3em .7em}
+/* notatka stała */
+.zeszyt.stala{margin-top:1.1rem}
+.stala .pap textarea{min-height:164px}
+@media (min-width:900px){
+#pasek{height:auto;min-height:0}
+#pasek .b{font-size:.76rem;padding:.35em .45em}
+#pasek .tyt{font-size:.88rem}
+#pasek #stan{font-size:.68rem;max-width:120px;max-height:2.5em;overflow:hidden}
+#pasek .odstep{min-width:0}
+}
+.zast-m td:nth-child(4){overflow-wrap:anywhere}
+@media (min-width:900px){
+#pasek #stan{max-width:none;max-height:none;overflow:visible;flex:none;white-space:nowrap}
+#pasek #stan span{display:inline-block;max-width:105px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
 </style>
 </head>
 <body>
@@ -698,10 +731,10 @@ const ui = {
   kalendarz: localStorage.getItem('teczka-nauczyciela.kalendarz') === '1'
 };
 const TYPY = {
-  podrecznik: { n: 'Podręcznik', c: '#b0246f', pusto: 'Dodaj skan strony, PDF albo link do e-booka.' },
+  podrecznik: { n: 'Podręcznik', c: '#551a43', pusto: 'Dodaj skan strony, PDF albo link do e-booka.' },
   workbook: { n: 'Workbook', c: '#e3a21a', pusto: 'Dodaj stronę ćwiczeń, PDF albo link.' },
   html: { n: 'Interaktywne', c: '#2e7d46', pusto: 'Wklej kod ćwiczenia, dodaj plik .html albo link.' },
-  kartkowka: { n: 'Kartkówki', c: '#b3261e', pusto: 'Dodaj kartkówkę z wersjami A, B i C.' },
+  kartkowka: { n: 'Kartkówki', c: '#132a63', pusto: 'Dodaj kartkówkę z wersjami A, B i C.' },
   photocopiable: { n: 'Photocopiable', c: '#cdc3b1', pusto: 'Dodaj materiał do powielenia.' },
   test: { n: 'Test online', c: '#0b7a80', pusto: 'Wklej link, a kod QR zrobi się sam.' }
 };
@@ -715,7 +748,11 @@ function wstaw(el, html) {
   for (const [n, t, l] of sc) { const x = $(`[data-sc="${n}"]`, el); if (x) { x.scrollTop = t; x.scrollLeft = l; } }
   if (k) $(`[data-k="${CSS.escape(k)}"]`, el)?.focus({ preventScroll: true });
 }
+let ostatniaLekcja = '';
 function rysuj() {
+  // po zmianie klasy lub lekcji wracamy do „Na tę lekcję”
+  const teraz = `${ui.klasa}|${ui.lekcja}`;
+  if (teraz !== ostatniaLekcja) { ostatniaLekcja = teraz; ui.zakres = 'lekcja'; }
   const ks = klasy();
   if (ui.widok === 'klasa' && !rek('klasy', 'lista', ui.klasa)) { ui.klasa = ks[0]?.id || null; ui.lekcja = null; if (!ui.klasa) ui.widok = 'baza'; }
   document.body.classList.toggle('tablica', ui.tablica);
@@ -748,8 +785,8 @@ function rysujPasek() {
     <span class="odstep"></span>
     ${ui.widok === 'klasa' && !ui.tablica ? `<button class="b" data-a="pokaz-kal" data-k="pokaz-kal" aria-expanded="${ui.kalendarz}" aria-controls="kal">${ui.kalendarz ? 'Zwiń kalendarz' : 'Rozwiń kalendarz'}</button>` : ''}
     <button class="b" data-a="tablica" data-k="tablica" aria-pressed="${ui.tablica}" title="Ukrywa kalendarz, notatki i kartkówki przed uczniami">${ik('tryb')}Tryb tablicy</button>
-    <button class="b" data-a="eksport">Eksportuj JSON</button>
-    <button class="b" data-a="import">Importuj JSON</button>
+    <button class="b" data-a="eksport">Eksport JSON</button>
+    <button class="b" data-a="import">Import JSON</button>
     <span id="stan"></span>`);
   pokazStan();
 }
@@ -758,7 +795,7 @@ function pokazStan() {
   const [kl, txt] = opisStanu();
   e.className = kl; e.title = sync.user ? 'Dane są w chmurze' : 'Dane są tylko w tej przeglądarce';
   const guzik = sync.user ? '<button class="b" data-a="konto" data-k="konto">Konto</button>'
-    : konfiguracja() ? '<button class="b" data-a="zaloguj" data-k="konto">Zaloguj przez Google</button>'
+    : konfiguracja() ? '<button class="b" data-a="zaloguj" data-k="konto">Zaloguj</button>'
       : '<button class="b" data-a="chmura" data-k="konto">Włącz synchronizację</button>';
   const h = `<i></i><span>${esc(txt)}</span>${guzik}`;
   if (e.dataset.h !== h) { e.dataset.h = h; wstaw(e, h); }
@@ -838,7 +875,7 @@ function rysujZast() {
     <label>Data<input type="date" id="z-d" data-k="z-d" value="${d0}"></label>
     <label>Godzina<select id="z-no" data-k="z-no">${dzwonki().map(z => `<option value="${z.no}">${z.no}. ${godz(z.from)}–${godz(z.to)}</option>`).join('')}</select></label>
     <label>Klasa<input id="z-kl" data-k="z-kl" list="z-klasy" maxlength="20" placeholder="wybierz lub wpisz" autocomplete="off"><datalist id="z-klasy">${klasy().map(k => `<option value="${esc(k.nazwa)}"></option>`).join('')}</datalist></label>
-    <label>Notatka (5 znaków)<input id="z-n" data-k="z-n" maxlength="5" size="7" autocomplete="off"></label>
+    <label>Notatka (do 50 znaków)<input id="z-n" data-k="z-n" maxlength="50" size="40" autocomplete="off"></label>
     <button class="b gl" data-a="dodaj-zast" data-k="dodaj-zast">Dodaj zastępstwo</button>
   </div>
   ${mies.map(m => {
@@ -921,17 +958,16 @@ function rysujKlase() {
     <button class="b tylko-n" data-a="plan-klasy" data-id="${esc(kid)}">${ik('edytuj')}Edytuj plan</button></div>`;
   if (!ls.length) h += `<div class="puste" style="margin-bottom:1rem"><h2>Klasa ${esc(k.nazwa)} nie ma jeszcze planu</h2><p>Wpisz dni i numery lekcji, a kalendarz i oś czasu wypełnią się na cały rok szkolny.</p><button class="b gl" data-a="plan-klasy" data-id="${esc(kid)}">Dodaj plan lekcji</button></div>`;
   else {
-    if (brak.length > 2) h += `<div class="uwaga tylko-n"><span>${brak.length} ${odmien(brak.length, 'miniona lekcja nie ma', 'minione lekcje nie mają', 'minionych lekcji nie ma')} statusu.</span><button class="b" data-a="oznacz-minione">Oznacz jako zrealizowane</button></div>`;
     h += `<div class="os"><div class="tor" data-sc="os">${ls.map(x => {
       const jest = x === p.nast, by = x === p.ost, bs = x.stop < T && x.status === 'plan';
-      return `<button class="lek ${x.status} ${jest ? 'nast' : ''} ${bs ? 'brak' : ''}" data-a="lekcja" data-key="${esc(x.key)}" data-k="l-${esc(x.key)}" aria-pressed="${x.key === ui.lekcja}">
+      return `<button class="lek ${x.status} ${jest ? 'nast' : ''} " data-a="lekcja" data-key="${esc(x.key)}" data-k="l-${esc(x.key)}" aria-pressed="${x.key === ui.lekcja}">
         ${jest ? `<span class="etyk">${p.trwa ? 'Trwa teraz' : 'Następna'}</span>` : by ? '<span class="etyk">Ostatnia zrealizowana</span>' : ''}
         <span class="kr">${x.status === 'zrobiona' ? '✓' : x.status === 'odwolana' ? '×' : ''}</span>
         <span class="kart" style="display:block"><b>${DNI_K[dzienTyg(x.d)]}, ${zIso(x.d).getDate()}.${x.d.slice(5, 7)}</b><small>lekcja ${esc(x.no)}, ${godz(x.from)}-${godz(x.to)}${sala(x)}</small>
-        <span class="tem">${x.temat && !ui.tablica ? esc(x.temat) : `<small>${bs ? 'Bez statusu' : x.status === 'plan' ? '' : STATUSY[x.status]}</small>`}</span></span></button>`;
+        <span class="tem">${x.temat && !ui.tablica ? esc(x.temat) : `<small>${x.status === 'plan' ? '' : STATUSY[x.status]}</small>`}</span></span></button>`;
     }).join('')}</div></div>`;
   }
-  h += `<div class="stol">${zeszyt(kid, l)}${materialy(kid, l)}</div>`;
+  h += `<div class="stol">${zeszyt(kid, l)}${materialy(kid, l)}</div>${stala(kid)}`;
   wstaw($('#glowny'), h);
   if (ui.przewinOs) { ui.przewinOs = false; doLekcji(p.nast?.key || p.ost?.key || ls[ls.length - 1]?.key); }
 }
@@ -941,14 +977,12 @@ function doLekcji(key, plynnie) {
 }
 
 function zeszyt(kid, l) {
-  const calosc = ui.zeszyt === 'klasa' || !l;
-  const tekst = calosc ? rek('k_' + kid, 'rozne', 'notatnik')?.t : l.notatka;
-  return `<section class="zeszyt" aria-label="Notatnik lekcyjny"><div class="gora">
-    <h2>${l ? `${esc(duza(dataPelna(l.d)))}, lekcja ${esc(l.no)}, ${godz(l.from)}-${godz(l.to)}${sala(l)}` : 'Notatnik klasy'}</h2>
-    ${l ? `<div class="statusy" role="group" aria-label="Status lekcji">${Object.entries(STATUSY).map(([v, n]) => `<button data-a="status" data-v="${v}" data-k="s-${v}" aria-pressed="${l.status === v}">${n}</button>`).join('')}</div>
-    <label><span class="ukryj">Temat lekcji</span><input class="temat" data-w="temat" data-k="temat" value="${esc(l.temat)}" placeholder="Temat lekcji" autocomplete="off"></label>` : ''}</div>
-    ${l ? `<div class="przel" role="tablist"><button role="tab" data-a="zeszyt" data-v="lekcja" data-k="z-l" aria-selected="${!calosc}">Ta lekcja</button><button role="tab" data-a="zeszyt" data-v="klasa" data-k="z-k" aria-selected="${calosc}">Cała klasa</button></div>` : ''}
-    <div class="pap"><textarea data-w="${calosc ? 'notatnik' : 'notatka'}" data-k="notatnik" data-sc="pap" aria-label="${calosc ? 'Notatki o całej klasie' : 'Notatki do lekcji'}" placeholder="${calosc ? 'Ustalenia, tempo pracy, rzeczy na później' : 'Przebieg lekcji, strony, zadanie domowe'}">${esc(tekst)}</textarea></div></section>`;
+  return `<section class="zeszyt" aria-label="Notatka lekcyjna"><div class="gora"><h2>Notatka lekcyjna</h2></div>
+    <div class="pap">${l ? `<textarea data-w="notatka" data-k="notatnik" data-sc="pap" aria-label="Notatka lekcyjna" placeholder="Przebieg lekcji, strony, zadanie domowe">${esc(l.notatka)}</textarea>` : '<p style="padding:1rem 1rem 1rem 3.2rem">Najpierw dodaj plan tej klasy.</p>'}</div></section>`;
+}
+function stala(kid) {
+  return `<section class="zeszyt stala tylko-n" aria-label="Notatka stała"><div class="gora"><h2>Notatka stała dla tej klasy</h2></div>
+    <div class="pap"><textarea data-w="notatnik" data-k="stala" data-sc="stala" placeholder="Widoczna przy każdej lekcji: dostosowania, wycieczki, informacje od wychowawcy">${esc(rek('k_' + kid, 'rozne', 'notatnik')?.t)}</textarea></div></section>`;
 }
 
 const opisZrodla = m => [m.files?.length ? odmienPliki(m.files) : '', m.url ? 'link' : ''].filter(Boolean).join(' + ');
