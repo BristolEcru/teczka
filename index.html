@@ -407,6 +407,7 @@ body.tablica .qrm{width:120px}body.tablica .qrm svg{width:104px;height:104px}
 #teczki [data-a="notatki"]{border-left-color:#2e7d46}
 #teczki [data-a="zast"]{border-left-color:#f2c029}
 #teczki [data-a="baza"]{border-left-color:#4a1d63}
+.str{display:flex;gap:.4rem;align-items:center;color:inherit}.str input{width:5rem;border:0;border-radius:8px;padding:.25rem .5rem;background:#f8f3e8;color:#172646}.str .b{padding:.2em .7em}
 </style>
 </head>
 <body>
@@ -654,6 +655,61 @@ async function dodajPlik(plik) {
   zapisz('pliki', 'lista', id, { name: plik.name || 'wklejony obraz.png', mime: p.type, size: p.size, n: Math.ceil(p.size / KAWALEK) || 1, up: 0 });
   return id;
 }
+/* ---------- czytnik strony z książki (nowa karta) ---------- */
+const kluczStr = (kid, l, id) => `str_${id}_${l?.key || 'stale'}`;
+function poleStrony(kid, l, b) {
+  if (!b.files?.length) return '';
+  return `<div class="str"><label>str. <input type="number" min="1" data-z="strona" data-id="${esc(kluczStr(kid, l, b.id))}" data-k="s-${esc(b.id)}" value="${esc(rek('k_' + kid, 'rozne', kluczStr(kid, l, b.id))?.t)}"></label>
+    <button class="b" data-a="czytaj" data-id="${esc(b.id)}" data-k="c-${esc(b.id)}">Otwórz</button></div>`;
+}
+document.addEventListener('change', e => {
+  if (e.target.dataset.z === 'strona') zapisz('k_' + ui.klasa, 'rozne', e.target.dataset.id, { t: e.target.value });
+});
+const przesuniecie = id => +(rek('ustawienia', 'przesuniecie', id)?.t || 0);
+window.ustawPrzesuniecie = (id, n) => zapisz('ustawienia', 'przesuniecie', id, { t: n });
+async function czytajStrone(id, przycisk) {
+  const b = rek('ksiazki', 'lista', id);
+  const nr = +przycisk.closest('.str').querySelector('input').value || 1;
+  const w = window.open('', '_blank');           /* od razu, żeby przeglądarka nie zablokowała karty */
+  if (!w) return tost('Zezwól tej stronie na otwieranie nowych kart.', { zly: true });
+  w.document.write('<p style="font:18px sans-serif;padding:2rem">Wczytuję podręcznik…</p>');
+  try {
+    const plik = await wezPlik(b.files[0]);
+    const dane = { url: URL.createObjectURL(plik), nr, off: przesuniecie(id), id, tytul: b.tytul };
+    const strona = CZYTNIK.replace('window.dane', () => JSON.stringify(dane).replace(/</g, '\\u003c'));
+    w.location.replace(URL.createObjectURL(new Blob([strona], { type: 'text/html' })));
+  } catch (err) { w.document.body.textContent = err.message; }
+}
+const KONIEC = '</scr' + 'ipt>';
+const CZYTNIK = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Podręcznik</title>
+<style>body{margin:0;background:#33333a;font:15px sans-serif;text-align:center}nav{position:sticky;top:0;background:#0b1a3d;color:#fff;padding:.5rem;display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;align-items:center}button,input{font:inherit;padding:.25rem .6rem}input{width:4.5rem}canvas{max-width:100%;margin:.5rem auto;display:block;background:#fff}</style>
+<nav><button id="w">‹</button><label>str. <input id="n" type="number"></label><button id="d">›</button><button id="k">To jest strona o numerze z pola</button><span id="i"></span></nav><canvas id="c"></canvas>
+<script>
+const D = window.dane, $ = i => document.getElementById(i);
+let pdf, str = D.nr + D.off, zadanie, kolej = Promise.resolve();
+function pokaz() { kolej = kolej.then(async () => {
+  str = Math.min(Math.max(str, 1), pdf.numPages);
+  const p = await pdf.getPage(str), v1 = p.getViewport({ scale: 1 });
+  const skala = Math.min(innerWidth - 16, 1100) / v1.width, v = p.getViewport({ scale: skala * devicePixelRatio });
+  const c = $('c'); c.width = v.width; c.height = v.height; c.style.width = v.width / devicePixelRatio + 'px';
+  await p.render({ canvasContext: c.getContext('2d'), viewport: v }).promise;
+  $('n').value = str - D.off; $('i').textContent = 'kartka PDF ' + str + ' z ' + pdf.numPages;
+}).catch(e => { $('i').textContent = e.message; }); }
+$('w').onclick = () => { str--; pokaz(); };
+$('d').onclick = () => { str++; pokaz(); };
+$('n').onkeydown = e => { if (e.key === 'Enter') { str = +$('n').value + D.off; pokaz(); } };
+$('k').onclick = () => { D.off = str - +$('n').value; window.opener?.ustawPrzesuniecie(D.id, D.off); $('i').textContent = 'Zapamiętane'; };
+document.title = D.tytul;
+const sk = document.createElement('script');
+sk.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+sk.onerror = () => { $('i').textContent = 'Nie udało się pobrać czytnika. Sprawdź internet.'; };
+sk.onload = () => {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  pdfjsLib.getDocument({ url: D.url, isEvalSupported: false }).promise.then(x => { pdf = x; pokaz(); }, e => { $('i').textContent = e.message; });
+};
+document.head.appendChild(sk);
+${KONIEC}`;
+
 async function wezPlik(id) {
   let b = await plikLokalny(id);
   if (b) return b;
@@ -1016,7 +1072,7 @@ function materialy(kid, l) {
   <div class="kafle">${Object.entries(TYPY).filter(([t]) => !(ui.tablica && t === 'kartkowka')).map(([t, T]) => {
     const poz = mam.filter(m => m.typ === t), kb = ks.filter(b => b.rodzaj === t);
     return `<section class="kaf" style="--c:${T.c}" data-typ="${t}"><header><h3>${T.n}</h3><button class="tylko-n" data-a="dodaj-mat" data-typ="${t}" data-k="dm-${t}" aria-label="Dodaj: ${T.n}" title="Dodaj">${ik('plus')}</button></header>
-      ${kb.map(b => pozycja({ ...b, tytul: b.tytul }, `data-a="otworz-ksiazke" data-id="${esc(b.id)}"`, 'z Bazy Podręczników', `data-a="edytuj-ksiazke" data-id="${esc(b.id)}"`)).join('')}
+      ${kb.map(b => pozycja({ ...b, tytul: b.tytul }, `data-a="otworz-ksiazke" data-id="${esc(b.id)}"`, 'z Bazy Podręczników', `data-a="edytuj-ksiazke" data-id="${esc(b.id)}"`) + poleStrony(kid, l, b)).join('')}
       ${poz.map(m => (m.opis && !ui.tablica ? `<p class="opis">${esc(m.opis)}</p>` : '') + (t === 'kartkowka' ? kartkowka(m) : t === 'test' ? testOnline(m) : pozycja(m, `data-a="otworz-mat" data-id="${esc(m.id)}"`, opisZrodla(m), `data-a="edytuj-mat" data-id="${esc(m.id)}"`))).join('')}
       ${!poz.length && !kb.length && (ui.tablica || T.pusto) ? `<p class="pusto">${ui.tablica ? 'Brak materiałów na tę lekcję.' : T.pusto}</p>` : ''}
       <input class="kaf-not tylko-n" data-z="kafnot" data-id="kaf_${t}_${esc(l?.key || 'stale')}" data-k="kn-${t}" value="${esc(rek('k_' + kid, 'rozne', `kaf_${t}_${l?.key || 'stale'}`)?.t)}" aria-label="Notatka: ${T.n}" maxlength="200" autocomplete="off"></section>`;
@@ -1609,6 +1665,7 @@ const A = {
     rysuj();
   },
   'usun-zast': d => { usun('ustawienia', 'zastepstwa', d.id); rysuj(); },
+  czytaj: d => czytajStrone(d.id, document.querySelector(`[data-k="c-${d.id}"]`)),
   'plan-krzys': () => { ui.widok = 'plan'; rysuj(); $('#glowny').scrollTop = 0; },
   baza: () => { ui.widok = 'baza'; rysuj(); $('#glowny').scrollTop = 0; },
   tablica: () => { ui.tablica = !ui.tablica; ui.przewinOs = ui.przewinKal = true; rysuj(); if (ui.tablica) tost('Kalendarz, notatki i kartkówki są ukryte'); },
